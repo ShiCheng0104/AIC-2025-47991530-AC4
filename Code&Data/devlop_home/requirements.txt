@@ -1,0 +1,16 @@
+zhipuai==2.1.5.20250106
+pandas==2.2.3
+texttable==1.7.0
+numpy==2.2.1
+# requests==2.32.3
+# python-docx==1.1.2
+# fpdf2==2.8.2
+# openpyxl==3.1.5
+# DeepSeek 使用 OpenAI 兼容接口，建议 1.51+ 版本
+openai>=1.51.0,<2.0.0
+
+# 后端服务与实时日志所需
+Flask==3.0.3
+Flask-Cors==4.0.1
+flask-socketio==5.3.6
+eventlet==0.36.1

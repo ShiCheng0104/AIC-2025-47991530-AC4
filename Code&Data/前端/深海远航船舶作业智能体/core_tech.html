@@ -1,0 +1,430 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <title>核心技术与思路 - 深海远航船舶作业智能体</title>
+    <meta charset="utf-8" />
+    <meta name="description" content="深海远航船舶作业智能体核心技术与创新思路" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="http://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/skel-noscript.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style-desktop.css" />
+    <style>
+        /* --- 全局 CSS 重置 --- */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --main-blue: #183a54;
+            --main-cyan: #3bb3e0;
+            --light-cyan: #7fe7ff;
+            --main-gray: #e5e8ec;
+            --main-dark: #101820;
+            --bg-dark: #1a232c;
+            --bg-light: #232b33;
+            --main-silver: #bfc9d1;
+        }
+
+        /* --- General Body and Background --- */
+        body {
+            background-color: var(--bg-dark);
+            color: var(--main-silver);
+            font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+            position: relative;
+            overflow-x: hidden;
+            padding-top: 60px; /* 调整顶部填充以避开返回按钮 */
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background-image: 
+                linear-gradient(to right, rgba(59, 179, 224, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 179, 224, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            -webkit-animation: pan-background 60s linear infinite; 
+            animation: pan-background 60s linear infinite;
+        }
+        
+        @-webkit-keyframes pan-background {
+            0% { background-position: 0 0; }
+            100% { background-position: 400px 400px; }
+        }
+        @keyframes pan-background {
+            0% { background-position: 0 0; }
+            100% { background-position: 400px 400px; }
+        }
+        
+        /* --- 返回按钮样式 (新增) --- */
+        .back-to-function {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            text-decoration: none;
+            padding: 10px 15px;
+            background: var(--main-cyan);
+            color: var(--main-dark);
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(59, 179, 224, 0.5);
+            transition: transform 0.2s, background 0.2s;
+        }
+        .back-to-function:hover {
+            background: var(--light-cyan);
+            transform: translateY(-2px);
+        }
+        .back-to-function i {
+            margin-right: 5px;
+        }
+
+        /* --- Content/Layout Styling --- */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 2em;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 3.5em;
+            padding-top: 2em;
+        }
+        .section-header h2 {
+            font-size: 2.5em;
+            color: var(--main-gray);
+            letter-spacing: 2px;
+            font-weight: 600;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 0.5em;
+        }
+        .section-header h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: var(--main-cyan);
+            border-radius: 2px;
+            box-shadow: 0 0 10px var(--main-cyan);
+        }
+
+        .tech-content {
+            padding-bottom: 5em;
+        }
+
+        .tech-section {
+            background: var(--bg-light);
+            padding: 2.5em;
+            border-radius: 12px;
+            margin-bottom: 3em;
+            border-left: 5px solid var(--main-cyan);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .tech-section h3 {
+            font-size: 1.8em;
+            color: var(--main-cyan);
+            margin-bottom: 1em;
+            padding-bottom: 0.5em;
+            border-bottom: 1px dashed rgba(59, 179, 224, 0.2);
+        }
+
+        .tech-section p {
+            line-height: 1.7;
+            margin-bottom: 1em;
+        }
+        
+        .tech-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .tech-section li {
+            position: relative;
+            padding-left: 1.5em;
+            margin-bottom: 0.8em;
+            line-height: 1.6;
+        }
+        .tech-section li::before {
+            content: "\f058"; /* Font Awesome check circle */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: var(--main-cyan);
+            position: absolute;
+            left: 0;
+            top: 2px;
+            font-size: 1.1em;
+        }
+
+        .tech-section li strong {
+            color: var(--light-cyan);
+        }
+
+        .tech-section .icon {
+            float: right;
+            font-size: 4em;
+            color: var(--main-cyan);
+            opacity: 0.15;
+            margin-left: 0.5em;
+        }
+
+        .pain-points-grid, .design-ideas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5em;
+            margin-top: 2em;
+        }
+
+        .point-card {
+            background: rgba(0,0,0,0.15);
+            padding: 1.5em;
+            border-radius: 8px;
+            border: 1px solid rgba(59, 179, 224, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .point-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(59, 179, 224, 0.4);
+        }
+
+        .point-card h4 {
+            font-size: 1.2em;
+            color: var(--light-cyan);
+            margin-bottom: 0.5em;
+        }
+
+        .point-card h4 i {
+            margin-right: 0.5em;
+            color: var(--main-cyan);
+        }
+
+        .multi-agent-diagram {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            text-align: center;
+            margin: 1.5em 0;
+            padding: 1em;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+
+        .agent {
+            flex: 1;
+            padding: 1em;
+        }
+
+        .agent i {
+            font-size: 2.5em;
+            color: var(--main-cyan);
+            margin-bottom: 0.5em;
+        }
+
+        .agent h5 {
+            font-size: 1.1em;
+            color: var(--main-gray);
+            margin-bottom: 0.3em;
+        }
+        
+        .agent p {
+            font-size: 0.9em;
+            color: var(--main-silver);
+            line-height: 1.5;
+            margin-bottom: 0;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: var(--main-cyan);
+        }
+
+        .experience-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            margin: 1.5em 0;
+            padding: 1em;
+        }
+        
+        /* --- Footer (Keep the footer styles consistent) --- */
+        footer {
+            background: linear-gradient(to top, var(--main-dark), var(--bg-light));
+            color: var(--main-silver);
+            padding: 2em 0 1.5em 0;
+            border-top: 2px solid var(--main-cyan);
+            box-shadow: 0 -2px 15px rgba(24, 58, 84, 0.1);
+            border-radius: 12px 12px 0 0;
+        }
+        .footer-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2em;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1em;
+        }
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+        .ship-icon {
+            font-size: 1.5em;
+            color: var(--main-cyan);
+        }
+        .footer-links a {
+            color: var(--main-silver);
+            margin: 0 10px;
+            text-decoration: none;
+            transition: color 0.2s;
+            font-size: 1em;
+            padding-bottom: 3px;
+            border-bottom: 1px dotted transparent;
+        }
+        .footer-links a:hover {
+            color: var(--main-cyan);
+            border-bottom-color: var(--main-cyan);
+        }
+        .footer-legal {
+            font-size: 0.8em;
+            color: #6c7a89;
+            width: 100%;
+            text-align: center;
+            margin-top: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <a href="function.html" class="back-to-function">
+        <i class="fas fa-arrow-left"></i> 返回核心功能
+    </a>
+
+    <main>
+        <div class="container">
+            <div class="section-header">
+                <h2>核心思路与功能实现</h2>
+                <p>基于讯飞星火大模型，构建多角色智能体协同系统，解决深远海船舶作业核心痛点。</p>
+            </div>
+            <div class="tech-content">
+
+                <section class="tech-section">
+                    <h3><i class="fas fa-bullseye"></i> 1. 解决的核心痛点</h3>
+                    <p>传统船舶作业与监控方案面临四大挑战，本项目旨在逐一击破：</p>
+                    <div class="pain-points-grid">
+                        <div class="point-card">
+                            <h4><i class="fas fa-project-diagram"></i>设备数据异构</h4>
+                            <p>不同设备的数据协议、频率、格式各异，难以有效整合与分析。</p>
+                        </div>
+                        <div class="point-card">
+                            <h4><i class="fas fa-tasks"></i>任务流程复杂</h4>
+                            <p>长链任务（如状态分析）易导致单智能体记忆衰退、误差累积和方向发散。</p>
+                        </div>
+                        <div class="point-card">
+                            <h4><i class="fas fa-brain"></i>专家经验稀缺</h4>
+                            <p>大量隐性领域知识未文档化，模型难以学习，依赖人工构建静态知识库。</p>
+                        </div>
+                        <div class="point-card">
+                            <h4><i class="fas fa-code-branch"></i>复杂逻辑僵化</h4>
+                            <p>预定义规则难以适应任务变体，泛化能力差，相似任务需重构代码。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tech-section">
+                    <h3><i class="fas fa-lightbulb"></i> 2. 创新设计思路</h3>
+                    <p>为应对上述挑战，我们设计了四大核心技术思路，构成智能体的技术基石：</p>
+                    <div class="design-ideas-grid">
+                        <div class="point-card">
+                            <h4><i class="fas fa-tools"></i>原子化工具封装</h4>
+                            <p>建立标准化工具池，将数据清洗、状态标注、多源关联等功能封装为可组合调用的函数工具，实现功能的灵活复用。</p>
+                        </div>
+                        <div class="point-card">
+                            <h4><i class="fas fa-network-wired"></i>层次化任务分解</h4>
+                            <p>将复杂任务转化为树形结构的原子操作集，通过分支细化、剪枝等策略，解决长链推理难题，确保执行的稳定性与准确性。</p>
+                        </div>
+                    </div>
+                    <div class="point-card" style="margin-top: 1.5em;">
+                        <h4><i class="fas fa-users-cog"></i>多角色智能体协同</h4>
+                        <p>设计“规划-执行-监督”三位一体的智能体协同框架，各司其职，高效完成复杂任务。</p>
+                        <div class="multi-agent-diagram">
+                            <div class="agent">
+                                <i class="fas fa-map-signs"></i>
+                                <h5>Planner (规划)</h5>
+                                <p>任务解析、拆解<br>动态优化路径</p>
+                            </div>
+                            <div class="arrow">&rarr;</div>
+                            <div class="agent">
+                                <i class="fas fa-cogs"></i>
+                                <h5>Actor (执行)</h5>
+                                <p>调用工具<br>执行原子任务</p>
+                            </div>
+                            <div class="arrow">&rarr;</div>
+                            <div class="agent">
+                                <i class="fas fa-user-check"></i>
+                                <h5>Critic (监督)</h5>
+                                <p>监督、反思<br>纠错与反馈</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="point-card" style="margin-top: 1.5em;">
+                        <h4><i class="fas fa-sync-alt"></i>经验自动提取与复用</h4>
+                        <p>从智能体的历史交互中自动归纳三类经验知识（行为指导、世界建模、错误反思），经人工验证后沉淀为可迭代的经验池，实现智能体的持续学习与进化。</p>
+                        <div class="experience-flow">
+                            <div class="agent"><i class="fas fa-comments"></i><h5>交互</h5></div>
+                            <div class="arrow">&rarr;</div>
+                            <div class="agent"><i class="fas fa-file-export"></i><h5>提取经验</h5></div>
+                            <div class="arrow">&rarr;</div>
+                            <div class="agent"><i class="fas fa-check-double"></i><h5>验证</h5></div>
+                            <div class="arrow">&rarr;</div>
+                            <div class="agent"><i class="fas fa-recycle"></i><h5>复用</h5></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tech-section">
+                    <h3><i class="fas fa-anchor"></i> 3. 核心功能与应用场景</h3>
+                    <p>智能体系统旨在实现深远海船舶作业的智能化分析与决策支持，其核心功能体现在以下典型应用场景：</p>
+                    <ul>
+                        <li><strong>船舶状态监控与设备知识管理:</strong> 实时检测关键动作（如A架摆动）、智能识别运行状态（如动力定位），并提供设备知识的即时问答。</li>
+                        <li><strong>设备运行指标统计分析:</strong> 精确计算各类设备的能耗、评估发电效率、监测燃油消耗，并支持多维度、自定义的统计分析。</li>
+                        <li><strong>安全状态判定与异常预警:</strong> 对滑油压力、冷却水温等关键参数进行实时阈值监控，并开发了提示、警告、严重三级预警机制，实现设备异常的提前预警。</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+    <footer>
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="ship-icon">⚓</span>
+                <p>深海远航船舶作业智能体</p>
+            </div>
+            <div class="footer-links">
+                <a href="index.html">回到首页</a>
+                <a href="Our_Team.html">技术支持</a>
+                <a href="About.html">使用指南</a>
+                <a href="interaction.html">智能问答</a>
+            </div>
+            <div class="footer-legal">
+                <p>©2025 版权所有 | 隐私保护 | 服务条款</p>
+                <p>技术支持：深海护航团队</p> 
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,678 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN">
+
+<head>
+    <title>深海远航船舶作业智能体交互</title>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+    <meta name="description" content="An intelligent agent for deep sea vessel operations." />
+    <meta name="keywords" content="AI, Maritime, Shipping, Intelligent Agent, Deep Sea" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="http://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/jquery.dropotron.min.js"></script>
+    <script src="js/skel.min.js"></script>
+    <script src="js/skel-panels.min.js"></script>
+    <script src="js/init.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <noscript>
+        <link rel="stylesheet" href="css/skel-noscript.css" />
+        <link rel="stylesheet" href="css/style.css" />
+        <link rel="stylesheet" href="css/style-desktop.css" />
+    </noscript>
+    <style>
+        :root {
+            --main-blue: #183a54;
+            --main-cyan: #3bb3e0;
+            --light-cyan: #7fe7ff;
+            --main-gray: #e5e8ec;
+            --main-dark: #101820;
+            --bg-dark: #1a232c;
+            --bg-light: #232b33;
+            --main-silver: #bfc9d1;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            position: relative;
+            overflow-x: hidden;
+            font-family: 'Source Sans Pro', 'Segoe UI', 'Arial', sans-serif;
+            color: var(--main-silver);
+            /* Add padding to account for fixed button */
+            padding-top: 60px;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(to right, rgba(59, 179, 224, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 179, 224, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            animation: pan-background 60s linear infinite;
+        }
+
+        @keyframes pan-background {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 400px 400px;
+            }
+        }
+
+        /* NEW: Back Button Style */
+        .back-to-function {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            text-decoration: none;
+            padding: 10px 15px;
+            background: var(--main-cyan);
+            color: var(--main-dark);
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(59, 179, 224, 0.5);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .back-to-function:hover {
+            background: var(--light-cyan);
+            transform: translateY(-2px);
+        }
+
+        .back-to-function i {
+            margin-right: 5px;
+        }
+
+        /* END NEW: Back Button Style */
+
+        .container {
+            max-width: 900px;
+            margin: 3em auto 2em auto;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 18px;
+            box-shadow: 0 2px 16px rgba(59, 179, 224, 0.08);
+            padding: 2.5em 2em 2em 2em;
+        }
+
+        .chat-section-header {
+            text-align: center;
+            margin-bottom: 2.5em;
+        }
+
+        .chat-section-header h2 {
+            font-size: 2.2em;
+            color: var(--main-cyan);
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 0.5em;
+        }
+
+        .chat-section-header p {
+            color: var(--main-silver);
+            font-size: 1.1em;
+            margin: 0 auto;
+            max-width: 600px;
+        }
+
+        .chat-box {
+            background: linear-gradient(145deg, var(--bg-light), var(--bg-dark));
+            border-radius: 12px;
+            padding: 2em 1.5em;
+            border: 1px solid rgba(59, 179, 224, 0.2);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.10);
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            /* 固定问答窗口高度，避免随内容无限增长 */
+            height: 68vh;
+            max-height: 68vh;
+            overflow: hidden;
+            /* 仅聊天历史区滚动 */
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            /* 独立滚动条 */
+            min-height: 0;
+            /* 允许在 flex 容器中收缩以启用滚动 */
+            overscroll-behavior: contain;
+            /* 防止滚动穿透到页面 */
+            padding: 1em 0;
+            margin-bottom: 1em;
+        }
+
+        .chat-message {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.2em;
+            animation: fadeInUp 0.5s;
+        }
+
+        .chat-message.user {
+            flex-direction: row-reverse;
+        }
+
+        .chat-message .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--main-cyan);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            margin: 0 1em;
+            box-shadow: 0 2px 8px rgba(59, 179, 224, 0.15);
+        }
+
+        .chat-message.user .avatar {
+            background: var(--main-blue);
+        }
+
+        .chat-bubble {
+            max-width: 70%;
+            padding: 1em 1.2em;
+            border-radius: 16px;
+            background: #fff;
+            color: var(--main-dark);
+            box-shadow: 0 2px 8px rgba(59, 179, 224, 0.08);
+            font-size: 1.05em;
+            line-height: 1.7;
+        }
+
+        .chat-message.user .chat-bubble {
+            background: var(--main-cyan);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.ai .chat-bubble {
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            align-items: center;
+            gap: 1em;
+            margin-top: 1em;
+        }
+
+        .chat-input-area textarea {
+            flex: 1;
+            border-radius: 8px;
+            border: 1.5px solid #e5e8ec;
+            padding: 0.9em 1.2em;
+            font-size: 1em;
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+            transition: border 0.2s;
+        }
+
+        .chat-input-area textarea:focus {
+            border: 1.5px solid var(--main-cyan);
+            outline: none;
+        }
+
+        .chat-input-area button {
+            background: var(--main-cyan);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.7em 1.5em;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(59, 179, 224, 0.12);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .chat-input-area button:hover {
+            background: var(--main-blue);
+            transform: scale(1.05);
+        }
+
+        /* 日志气泡：保持新版风格 */
+        .log-bubble {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.95em;
+            background: rgba(59, 179, 224, 0.06);
+            color: var(--main-silver);
+            border: 1px solid rgba(59, 179, 224, 0.2);
+            border-left-width: 4px;
+        }
+
+        .log-info {
+            border-left-color: var(--main-cyan);
+        }
+
+        .log-success {
+            background: rgba(76, 175, 80, 0.08);
+            border-color: rgba(76, 175, 80, 0.25);
+            border-left-color: #4caf50;
+        }
+
+        .log-warning {
+            background: rgba(255, 179, 0, 0.08);
+            border-color: rgba(255, 179, 0, 0.25);
+            border-left-color: #ffb300;
+        }
+
+        .log-error {
+            background: rgba(255, 82, 82, 0.08);
+            border-color: rgba(255, 82, 82, 0.25);
+            border-left-color: #ff5252;
+        }
+
+        .log-debug {
+            background: rgba(158, 158, 158, 0.08);
+            border-color: rgba(158, 158, 158, 0.25);
+            border-left-color: #9e9e9e;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(25px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        footer {
+            background: linear-gradient(to top, var(--main-dark), var(--bg-light));
+            color: var(--main-silver);
+            padding: 2em 0 1.5em 0;
+            border-top: 2px solid var(--main-cyan);
+            box-shadow: 0 -2px 15px rgba(24, 58, 84, 0.1);
+            border-radius: 12px 12px 0 0;
+        }
+
+        .footer-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2em;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1em;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+
+        .ship-icon {
+            font-size: 1.5em;
+            color: var(--main-cyan);
+        }
+
+        .footer-links a {
+            color: var(--main-silver);
+            margin: 0 10px;
+            text-decoration: none;
+            transition: color 0.2s;
+            font-size: 1em;
+            padding-bottom: 3px;
+            border-bottom: 1px dotted transparent;
+        }
+
+        .footer-links a:hover {
+            color: var(--main-cyan);
+            border-bottom-color: var(--main-cyan);
+        }
+
+        .footer-legal {
+            font-size: 0.8em;
+            color: #6c7a89;
+            width: 100%;
+            text-align: center;
+            margin-top: 1.5em;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                max-width: 98vw;
+                padding: 1.2em 0.5em 1.2em 0.5em;
+            }
+
+            #header .inner {
+                padding: 2em 0 1em 0;
+            }
+
+            #logo {
+                font-size: 1.2em;
+                padding-left: 10px;
+            }
+
+            .chat-section-header h2 {
+                font-size: 1.3em;
+            }
+
+            /* 中屏下略微增大聊天框可视高度 */
+            .chat-box {
+                height: 70vh;
+                max-height: 70vh;
+            }
+        }
+
+        @media (max-width: 600px) {
+            #header .inner {
+                padding: 1.2em 0 0.7em 0;
+            }
+
+            #logo {
+                font-size: 1em;
+                padding-left: 7px;
+            }
+
+            /* .back-to-function adjustment for small screens */
+            .back-to-function {
+                top: 10px;
+                left: 10px;
+                padding: 8px 12px;
+                font-size: 0.9em;
+            }
+
+            .container {
+                padding: 0.7em 0.2em 0.7em 0.2em;
+            }
+
+            /* 小屏下提高可用高度，便于查看 */
+            .chat-box {
+                height: 75vh;
+                max-height: 75vh;
+            }
+        }
+    </style>
+</head>
+
+<body class="no-sidebar">
+
+    <a href="function.html" class="back-to-function">
+        <i class="fas fa-arrow-left"></i> 返回核心功能
+    </a>
+
+    <main class="container">
+        <div class="chat-section-header">
+            <h2><i class="fas fa-robot"></i> 智能问答</h2>
+            <p>欢迎使用深海远航船舶作业智能体问答系统，输入您的问题，AI将为您提供专业解答与建议。</p>
+        </div>
+        <div class="chat-box">
+            <div class="chat-history" id="chat-history">
+                <div class="chat-message ai">
+                    <div class="avatar"><i class="fas fa-robot"></i></div>
+                    <div class="chat-bubble">你好！有什么可以帮助你的吗？</div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <textarea id="user-input" placeholder="输入问题..." rows="1"></textarea>
+                <button id="send-button"><i class="fas fa-paper-plane"></i> 发送</button>
+            </div>
+            <p style="font-size:0.95em;color:#7fe7ff;margin-top:0.5em;"><i class="fas fa-info-circle"></i> 按 Enter
+                发送，Shift+Enter 换行</p>
+        </div>
+
+        <!-- 示例问题模块 -->
+        <div class="example-questions" style="margin-top: 3em;">
+            <h3 style="color: var(--main-cyan); font-weight: 600; margin-bottom: 1.5em;">示例问题</h3>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h4>如何查看船舶的实时状态？</h4>
+                    <p>您可以询问“船舶状态”或“当前航速”等问题。</p>
+                </div>
+                <div class="faq-item">
+                    <h4>智能体的工作原理是什么？</h4>
+                    <p>智能体通过分析船舶传感器数据和历史记录，运用AI算法提供决策支持。</p>
+                </div>
+                <div class="faq-item">
+                    <h4>如何处理航行中的突发事件？</h4>
+                    <p>请描述事件，例如“引擎故障”或“碰撞预警”，智能体将提供应对建议。</p>
+                </div>
+                <div class="faq-item">
+                    <h4>智能体可以提供天气预报吗？</h4>
+                    <p>是的，询问“未来三天的天气”即可获取相关信息。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ from About page -->
+        <section id="faq-from-about">
+            <header>
+                <h3>FAQ 示例</h3>
+            </header>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h4>设备与能耗分析</h4>
+                    <p>2024/8/19 下午A架的第一次开机时间（请以XX:XX输出）？</p>
+                </div>
+                <div class="faq-item">
+                    <h4>报警信号与规则</h4>
+                    <p>假设某一时刻三号柴油发电机组所有与压力相关的数值类型参数的值都低于500，至少会触发几个报警信号？（压差不算在内，以整数输出）</p>
+                </div>
+                <div class="faq-item">
+                    <h4>能耗占比计算</h4>
+                    <p>2024/05/18 00:00:00~2024/05/25 00:00:00 舵桨的能耗占发电机的总发电的比例（%，结果保留两位小数）？</p>
+                </div>
+                <div class="faq-item">
+                    <h4>数据缺失分析</h4>
+                    <p>理想情况下，Ajia_plc,
+                        Jiaoche_plc和Port1_ksbg_1一天的数据量均为1440条，请输出20240520~20240525（含）这三个数据集缺失比例最多的一天的缺失比例分别为多少（单位%，按照顺序输出，以逗号隔开保留两位小数）。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="ship-icon">⚓</span>
+                <p>深海远航船舶作业智能体</p>
+            </div>
+            <div class="footer-links">
+                <a href="index.html">回到首页</a>
+                <a href="Our_Team.html">技术支持</a>
+                <a href="About.html">使用指南</a>
+                <a href="interaction.html">智能问答</a>
+            </div>
+            <div class="footer-legal">
+                <p>©2025 版权所有 | 隐私保护 | 服务条款</p>
+                <p>技术支持：深海护航团队</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // DOM 元素
+        const chatHistory = document.getElementById('chat-history');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const socket = io('http://localhost:5000');
+        // 仅提示一次连接错误，避免重复刷屏
+        let hasShownConnectError = false;
+
+        // 自动调整输入框高度
+        function adjustTextareaHeight() {
+            userInput.style.height = 'auto';
+            userInput.style.height = (userInput.scrollHeight > 38 ? userInput.scrollHeight : 38) + 'px';
+            if (userInput.scrollHeight > 120) {
+                userInput.style.overflowY = 'auto';
+                userInput.style.height = '120px';
+            } else {
+                userInput.style.overflowY = 'hidden';
+            }
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            addMessageToChat('user', message);
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            createLoadingMessage();
+            simulateApiRequest(message)
+                .then(response => {
+                    removeLoadingMessage();
+                    addMessageToChat('ai', response);
+                })
+                .catch(() => {
+                    removeLoadingMessage();
+                    addMessageToChat('ai', '抱歉，出现了错误，请稍后再试。');
+                });
+        }
+
+        // 添加消息到聊天历史
+        function addMessageToChat(sender, message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message ' + sender;
+            messageDiv.innerHTML = `
+                <div class="avatar"><i class="fas fa-${sender === 'user' ? 'user' : 'robot'}"></i></div>
+                <div class="chat-bubble">${message}</div>
+            `;
+            chatHistory.appendChild(messageDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        // 安全转义文本，避免日志含有 HTML 时破坏页面
+        function escapeHtml(unsafe) {
+            return String(unsafe)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 日志渲染（参考旧版协议：socket 事件 'log_message'，数据结构含 level 与 message）
+        function addLogMessage(data) {
+            const level = (data && data.level ? String(data.level) : 'INFO').toUpperCase();
+            const msg = data && data.message ? String(data.message) : '';
+
+            const levelClassMap = {
+                'INFO': 'log-info',
+                'SUCCESS': 'log-success',
+                'WARNING': 'log-warning',
+                'WARN': 'log-warning',
+                'ERROR': 'log-error',
+                'DEBUG': 'log-debug'
+            };
+            const levelClass = levelClassMap[level] || 'log-info';
+
+            const safeHtml = escapeHtml(msg).replace(/\n/g, '<br>');
+
+            const logDiv = document.createElement('div');
+            logDiv.className = 'chat-message ai';
+            logDiv.innerHTML = `
+                <div class="avatar"><i class="fas fa-terminal"></i></div>
+                <div class="chat-bubble log-bubble ${levelClass}">${safeHtml}</div>
+            `;
+            chatHistory.appendChild(logDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        // 创建等待动画
+        function createLoadingMessage() {
+            removeLoadingMessage();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'chat-message ai loading';
+            loadingDiv.id = 'loading-message';
+            loadingDiv.innerHTML = `
+                <div class="avatar"><i class="fas fa-robot"></i></div>
+                <div class="chat-bubble">
+                    <span class="dot" style="animation: blink 1s infinite;">●</span>
+                    <span class="dot" style="animation: blink 1s infinite 0.2s;">●</span>
+                    <span class="dot" style="animation: blink 1s infinite 0.4s;">●</span>
+                </div>
+            `;
+            chatHistory.appendChild(loadingDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingDiv = document.getElementById('loading-message');
+            if (loadingDiv) loadingDiv.remove();
+        }
+
+        // 模拟API请求（实际使用时替换为真实API调用）
+        async function simulateApiRequest(message) {
+            const response = await fetch('http://localhost:5000/process', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            });
+            const data = await response.json();
+            return data.result;
+        }
+
+        // 支持按Enter发送消息，Shift+Enter换行
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('input', adjustTextareaHeight);
+        adjustTextareaHeight();
+
+        // 订阅后端日志事件（沿用旧版事件名）
+        if (typeof socket !== 'undefined' && socket) {
+            socket.on('log_message', (payload) => {
+                try {
+                    // 兼容字符串/对象两种形式
+                    const data = (typeof payload === 'string') ? { level: 'INFO', message: payload } : payload;
+                    addLogMessage(data);
+                } catch (e) {
+                    addLogMessage({ level: 'ERROR', message: '日志解析失败: ' + (e && e.message ? e.message : e) });
+                }
+            });
+
+            socket.on('connect_error', (err) => {
+                if (!hasShownConnectError) {
+                    addLogMessage({ level: 'WARNING', message: '日志通道连接失败，请确认后端 5000 端口服务是否可用。' });
+                    hasShownConnectError = true;
+                }
+            });
+        }
+
+        // loading 动画
+        const style = document.createElement('style');
+        style.innerHTML = `
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0.2; }
+            40% { opacity: 1; }
+        }
+        .dot {
+            font-size: 1.5em;
+            color: #3bb3e0;
+            margin: 0 2px;
+        }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+
+</html>

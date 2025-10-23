@@ -1,0 +1,470 @@
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>data_spec</title>
+    <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif; margin: 2rem auto; max-width: 900px; line-height: 1.6; color: #222; }
+    h1, h2, h3, h4 { line-height: 1.25; }
+    pre { background: #f6f8fa; padding: 12px; overflow: auto; border-radius: 6px; }
+    code { background: #f6f8fa; padding: 2px 4px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+    th { background: #fafafa; }
+    hr { border: none; border-top: 1px solid #eee; margin: 2rem 0; }
+    .toc { background: #fbfbfb; border: 1px solid #eee; padding: 10px 14px; border-radius: 6px; }
+    @page { size: A4; margin: 18mm 16mm; }
+    </style>
+  </head>
+  <body>
+    <h1 id="_1">数据文件规范</h1>
+<p>一、总体规则</p>
+<ol>
+<li>所有 CSV 文件必须包含 <code>csvTime</code> 字段，且时间格式应可被 pandas 解析，建议格式：&rdquo;YYYY-MM-DD HH:MM:SS&rdquo;（秒可选）。</li>
+<li>每个采集设备/子系统应至少提供一份 CSV 文件；若存在多路（如 <code>Port1_ksbg_1.csv</code>, <code>Port1_ksbg_2.csv</code>）但字段有重合或冗余，可合并为单一文件，或保留最少一份满足前端与脚本所需字段的 CSV。</li>
+<li>文件命名规范：</li>
+</ol>
+<ul>
+<li><code>Ajia_plc_1.csv</code>（A架）</li>
+<li>用途：A架开关机/电流/角度检测、分段、LLM 预测等；脚本 <code>data_process.py</code> 明确读取并最终输出 <code>A架动作表.csv</code>。</li>
+<li>必填字段（至少）：<code>csvTime</code>, <code>Ajia-0_v</code>, <code>Ajia-3_v</code>, <code>Ajia-5_v</code>。</li>
+<li><code>device_13_11_meter_1311.csv</code>（折臂吊车）</li>
+<li>用途：折臂吊车关键动作判定，脚本对字段 <code>13-11-6_v</code> 有大量处理逻辑。</li>
+<li>必填字段：<code>csvTime</code>, <code>13-11-6_v</code>。</li>
+<li><code>Port3_ksbg_9.csv</code>（艏侧推系统 DP）</li>
+<li>用途：判定 ON DP / OFF DP，脚本直接读取 <code>P3_33</code> 字段并标注。</li>
+<li>必填字段：<code>csvTime</code>, <code>P3_33</code>。</li>
+<li>一号推进/推进器/舵桨/发电机相关 CSV（前端与脚本均使用）：</li>
+<li><code>Port1_ksbg_1.csv</code>, <code>Port1_ksbg_2.csv</code>, <code>Port1_ksbg_3.csv</code>, <code>Port1_ksbg_4.csv</code>, <code>Port1_ksbg_5.csv</code><ul>
+<li>用途：发电机/艏推等参数（如 P1_2,P1_3,P1_66,P1_80,P1_88.14,P1_90.5 等）。脚本 <code>dynamo_run_map</code> 使用 <code>Port1_ksbg_3.csv</code>/<code>Port1_ksbg_4.csv</code>。</li>
+<li>必填字段：<code>csvTime</code>, P1_*（第1台/第2台/第3台发电机相关字段），至少确保 <code>P1_88.14</code> 在 <code>Port1_ksbg_3.csv</code>、<code>P1_90.5</code> 在 <code>Port1_ksbg_4.csv</code>（用于标注运行状态）。</li>
+</ul>
+</li>
+<li><code>Port2_ksbg_1.csv</code> &hellip; <code>Port2_ksbg_4.csv</code>：同理，用于三号柴油发电机与其他监控字段（<code>P2_73.8</code>, <code>P2_74.15</code> 在 <code>Port2_ksbg_3.csv</code>）。</li>
+<li><code>Jiaoche_plc_1.csv</code>（绞车/放缆）</li>
+<li>用途：放缆收缆标注。</li>
+<li>
+<p>必填字段：<code>csvTime</code> 以及绞车相关 PLC_point* 字段或特定命名字段。</p>
+</li>
+<li>
+<p><code>device_1_2_meter_102.csv</code>, <code>device_1_3_meter_103.csv</code>, <code>device_1_5_meter_105.csv</code>, <code>device_1_15_meter_115.csv</code></p>
+</li>
+<li>这些通常属于绞车/变频器/舵桨等设备的不同表；如果数据采集系统按端口拆分，多路数据可合并到同一设备文件。推荐至少保留一个包含关键字段（比如 1-15-6_v, 1-15-10_v）的文件用于前端显示与报警。</li>
+<li><code>device_13_2_meter_1302.csv</code>, <code>device_13_3_meter_1303.csv</code>, <code>device_13_14_meter_1314.csv</code>（二号门架/二号液压泵等）</li>
+<li>推荐保留关键参数字段（如 13-14-6_v, 13-14-10_v）。</li>
+<li><code>Port3_ksbg_8.csv</code>, <code>Port3_ksbg_10.csv</code>, <code>Port4_ksbg_7.csv</code>, <code>Port4_ksbg_8.csv</code>, <code>Port4_ksbg_9.csv</code></li>
+<li>用于推进器/艏推的不同参数（前端列出）。如果仅需要艏侧推 DP 检测，<code>Port3_ksbg_9.csv</code> 为关键，其余可根据需要保留。</li>
+</ul>
+<ol start="4">
+<li>数据文件位置：在确认数据文件满足规范后，将数据文件导入devlop_data，并修改对应config来完成数据读取和处理。详见README文件。</li>
+</ol>
+<p>二、其余建议</p>
+<ol>
+<li>
+<p>单设备优先1个 CSV：若同一设备存在 <code>*_1.csv</code>, <code>*_2.csv</code>, <code>*_3.csv</code>，原则上仅需保留一份包含关键字段的 CSV（例如发电机若多个文件分散字段，则合并为 <code>Port1_ksbg.csv</code> 或至少保留 <code>Port1_ksbg_3.csv</code>/<code>Port1_ksbg_4.csv</code> 以满足依赖）。</p>
+</li>
+<li>
+<p>建议检查动作和规则对照表以确认数据映射的设备动作是否在新上传的数据上依旧生效,并建议调整设备参数详情表来完善设备状态和报警阈值相关规则。</p>
+</li>
+</ol>
+<p>三、字段释义</p>
+<p>说明：以下为本规范中出现的字段释义条目，并附上字段单位。</p>
+<ul>
+<li>csvTime</li>
+<li>名称：时间</li>
+<li>来源：所有数据表通用</li>
+<li>单位：无</li>
+<li>
+<p>说明：记录采样时间；后端以秒或分钟粒度读取，前端按分钟聚合。</p>
+</li>
+<li>
+<p>Ajia-0_v（A架右舷角度）</p>
+</li>
+<li>来源：Ajia_plc_1.csv</li>
+<li>
+<p>单位：°</p>
+</li>
+<li>
+<p>Ajia-3_v（1启动柜电流）</p>
+</li>
+<li>来源：Ajia_plc_1.csv</li>
+<li>
+<p>单位：A</p>
+</li>
+<li>
+<p>Ajia-5_v（2启动柜电流）</p>
+</li>
+<li>来源：Ajia_plc_1.csv</li>
+<li>
+<p>单位：A</p>
+</li>
+<li>
+<p>13-11-6_v（折臂吊车液压-有功功率）</p>
+</li>
+<li>来源：device_13_11_meter_1311.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P3_33（用于 DP ON/OFF 判定的信号量）</p>
+</li>
+<li>来源：Port3_ksbg_9.csv</li>
+<li>
+<p>单位：按字段释义.csv标注为 kW（实际在脚本中作为状态量使用，判断 0 与 &gt;0 的切换）</p>
+</li>
+<li>
+<p>P1_88.14（1号柴油发电机 固定转速状态/信号）</p>
+</li>
+<li>来源：Port1_ksbg_3.csv</li>
+<li>
+<p>单位：阈值/状态（脚本中以 ==1 判定运行）</p>
+</li>
+<li>
+<p>P1_90.5（2号柴油发电机 固定转速状态/信号）</p>
+</li>
+<li>来源：Port1_ksbg_4.csv</li>
+<li>
+<p>单位：阈值/状态（脚本中以 ==1 判定运行）</p>
+</li>
+<li>
+<p>P2_73.8（3号柴油发电机 固定转速状态/信号）</p>
+</li>
+<li>来源：Port2_ksbg_3.csv</li>
+<li>
+<p>单位：阈值/状态</p>
+</li>
+<li>
+<p>P2_74.15（4号柴油发电机 固定转速状态/信号）</p>
+</li>
+<li>来源：Port2_ksbg_3.csv</li>
+<li>
+<p>单位：阈值/状态</p>
+</li>
+<li>
+<p>P1_2（1号柴油发电机 转速）</p>
+</li>
+<li>来源：Port1_ksbg_1.csv</li>
+<li>
+<p>单位：RPM</p>
+</li>
+<li>
+<p>P1_3（1号柴油发电机 燃油消耗率）</p>
+</li>
+<li>来源：Port1_ksbg_1.csv</li>
+<li>
+<p>单位：L/h</p>
+</li>
+<li>
+<p>P1_66（1号柴油发电机 有功功率）</p>
+</li>
+<li>来源：Port1_ksbg_3.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P1_80（艏推 主开关电流）</p>
+</li>
+<li>来源：Port1_ksbg_4.csv</li>
+<li>
+<p>单位：A</p>
+</li>
+<li>
+<p>P2_2（3号柴油发电机 转速）</p>
+</li>
+<li>来源：Port2_ksbg_1.csv</li>
+<li>
+<p>单位：RPM</p>
+</li>
+<li>
+<p>P2_3（3号柴油发电机 燃油消耗率）</p>
+</li>
+<li>来源：Port2_ksbg_1.csv</li>
+<li>
+<p>单位：L/h</p>
+</li>
+<li>
+<p>P2_51（3号柴油发电机 有功功率）</p>
+</li>
+<li>来源：Port2_ksbg_2.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P3_15（1号推进变频器 功率反馈）</p>
+</li>
+<li>来源：Port3_ksbg_8.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P3_32（1号推进变频器 功率允许）</p>
+</li>
+<li>来源：Port3_ksbg_8.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P4_15（二号推进变频器 功率允许）</p>
+</li>
+<li>来源：Port4_ksbg_7.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>P4_16（二号推进变频器 功率反馈）</p>
+</li>
+<li>来源：Port4_ksbg_7.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>1-15-6_v（绞车变频器 有功功率）</p>
+</li>
+<li>来源：device_1_15_meter_115.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>1-15-10_v（绞车变频器 频率）</p>
+</li>
+<li>来源：device_1_15_meter_115.csv</li>
+<li>
+<p>单位：Hz（字段释义.csv中为缩放值/100）</p>
+</li>
+<li>
+<p>13-14-6_v（二号门架主液压泵 有功功率）</p>
+</li>
+<li>来源：device_13_14_meter_1314.csv</li>
+<li>
+<p>单位：kW</p>
+</li>
+<li>
+<p>13-14-10_v（二号门架主液压泵 频率）</p>
+</li>
+<li>来源：device_13_14_meter_1314.csv</li>
+<li>
+<p>单位：Hz（字段释义.csv中为缩放值/100）</p>
+</li>
+<li>
+<p>PLC_point0_value（绞车A放缆长度）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>
+<p>单位：m</p>
+</li>
+<li>
+<p>PLC_point1_value（绞车A放缆速度）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>
+<p>单位：m/s</p>
+</li>
+<li>
+<p>PLC_point2_value（绞车A张力）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>
+<p>单位：kN</p>
+</li>
+<li>
+<p>PLC_point3_value（绞车B放缆长度）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>
+<p>单位：m</p>
+</li>
+<li>
+<p>PLC_point4_value（绞车B放缆速度）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>
+<p>单位：m/s</p>
+</li>
+<li>
+<p>PLC_point5_value（绞车B张力）</p>
+</li>
+<li>来源：Jiaoche_plc_1.csv</li>
+<li>单位：kN</li>
+</ul>
+<p>四、按 CSV 分组的字段释义（核心字段）</p>
+<p>1) Ajia_plc_1.csv（A架）</p>
+<ul>
+<li>csvTime：时间（无单位）</li>
+<li>Ajia-0_v：A架右舷角度（°）</li>
+<li>Ajia-1_v：A架左舷角度（°）</li>
+<li>Ajia-2_v：1启动柜电压（V）</li>
+<li>Ajia-3_v：1启动柜电流（A）</li>
+<li>Ajia-4_v：2启动柜电压（V）</li>
+<li>Ajia-5_v：2启动柜电流（A）</li>
+</ul>
+<p>2) device_1_2_meter_102.csv（一号舵桨转舵A）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>1-2-0_v：Ua电压（V，原始值/10）</li>
+<li>1-2-6_v：有功功率（kW）
+备注：其它 1-2-1_v/…/1-2-13_v 对应 Ub/Uc、电流、功率因数、频率等，见字段释义.csv。</li>
+</ul>
+<p>3) device_1_3_meter_103.csv（一号舵桨转舵B）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>1-3-0_v：Ua电压（V，原始值/10）</li>
+<li>1-3-6_v：有功功率（kW）</li>
+</ul>
+<p>4) device_1_5_meter_105.csv（一号门架主液压泵）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>1-5-0_v：Ua电压（V，原始值/10）</li>
+<li>1-5-6_v：有功功率（kW）</li>
+<li>1-5-10_v：频率（Hz，原始值/100）</li>
+</ul>
+<p>5) device_1_15_meter_115.csv（绞车变频器）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>1-15-0_v：Ua电压（V，原始值/10）</li>
+<li>1-15-6_v：有功功率（kW）</li>
+<li>1-15-10_v：频率（Hz，原始值/100）</li>
+</ul>
+<p>6) device_13_2_meter_1302.csv（舵桨A-另一组）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>13-2-0_v：Ua电压（V，原始值/10）</li>
+<li>13-2-6_v：有功功率（kW）</li>
+</ul>
+<p>7) device_13_3_meter_1303.csv（舵桨B-另一组）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>13-3-0_v：Ua电压（V，原始值/10）</li>
+<li>13-3-6_v：有功功率（kW）</li>
+</ul>
+<p>8) device_13_11_meter_1311.csv（折臂吊车液压）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>13-11-0_v：Ua电压（V，原始值/10）</li>
+<li>13-11-6_v：有功功率（kW）</li>
+</ul>
+<p>9) device_13_14_meter_1314.csv（二号门架主液压泵）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>13-14-0_v：Ua电压（V，原始值/10）</li>
+<li>13-14-6_v：有功功率（kW）</li>
+<li>13-14-10_v：频率（Hz，原始值/100）</li>
+</ul>
+<p>10) Jiaoche_plc_1.csv（绞车PLC）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>PLC_point0_value：绞车A放缆长度（m）</li>
+<li>PLC_point1_value：绞车A放缆速度（m/s）</li>
+<li>PLC_point2_value：绞车A张力（kN）</li>
+<li>PLC_point3_value：绞车B放缆长度（m）</li>
+<li>PLC_point4_value：绞车B放缆速度（m/s）</li>
+<li>PLC_point5_value：绞车B张力（kN）</li>
+</ul>
+<p>11) Port1_ksbg_1.csv（一号发电机-基础）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P1_2：转速（RPM）</li>
+<li>P1_3：燃油消耗率（L/h）</li>
+<li>P1_24：二号发电机转速（RPM）</li>
+<li>P1_25：二号发电机燃油消耗率（L/h）</li>
+</ul>
+<p>12) Port1_ksbg_2.csv（停泊/应急机）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P1_46：转速（RPM）</li>
+<li>P1_47：燃油消耗率（L/h）</li>
+</ul>
+<p>13) Port1_ksbg_3.csv（一号发电机-功率/状态）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P1_66：有功功率（kW）</li>
+<li>P1_75：有功功率（kW，另一机组）</li>
+<li>P1_88.14：固定转速状态（阈值/状态）</li>
+</ul>
+<p>14) Port1_ksbg_4.csv（艏推主开关/二号发电机状态）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P1_80：主开关电流（A）</li>
+<li>P1_90.5：固定转速状态（阈值/状态）</li>
+</ul>
+<p>15) Port1_ksbg_5.csv（主开关电流-另一路）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P1_81：主开关电流（A）</li>
+</ul>
+<p>16) Port2_ksbg_1.csv（三号发电机-基础）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P2_2：转速（RPM）</li>
+<li>P2_3：燃油消耗率（L/h）</li>
+<li>P2_24：转速（RPM）</li>
+<li>P2_25：燃油消耗率（L/h）</li>
+</ul>
+<p>17) Port2_ksbg_2.csv（三号发电机-功率）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P2_51：有功功率（kW）</li>
+</ul>
+<p>18) Port2_ksbg_3.csv（三/四号发电机-状态）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P2_60：有功功率（kW）（如存在）</li>
+<li>P2_73.8：固定转速状态（阈值/状态）</li>
+<li>P2_74.15：固定转速状态（阈值/状态）</li>
+</ul>
+<p>19) Port2_ksbg_4.csv（三/四号发电机-电流）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P2_63：主开关电流（A）</li>
+<li>P2_64：主开关电流（A）</li>
+</ul>
+<p>20) Port3_ksbg_8.csv（一号推进变频器）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P3_15：功率反馈（kW）</li>
+<li>P3_32：功率允许（kW）</li>
+</ul>
+<p>21) Port3_ksbg_9.csv（艏推/DP相关）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P3_16：方位命令百分比（%）</li>
+<li>P3_17：方位反馈百分比（%）</li>
+<li>P3_18：功率反馈（kW）</li>
+<li>P3_33：功率允许/DP状态量（脚本按 0/非0 判定）（kW）</li>
+</ul>
+<p>22) Port3_ksbg_10.csv（一号舵桨控制）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P3_19：方位命令（%）</li>
+<li>P3_20：方位反馈（%）</li>
+<li>P3_21：转速命令（RPM）</li>
+<li>P3_22：转速反馈（RPM）</li>
+</ul>
+<p>23) Port4_ksbg_7.csv（二号推进变频器）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P4_15：功率允许（kW）</li>
+<li>P4_16：功率反馈（kW）</li>
+</ul>
+<p>24) Port4_ksbg_8.csv（二号舵桨控制-部分）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P4_17：方位命令（%）</li>
+<li>P4_18：方位反馈（%）</li>
+<li>P4_19：控制/方位参数（%）</li>
+<li>P4_20：控制/方位参数（%）</li>
+<li>P4_21：功率反馈（kW）</li>
+<li>P4_22：功率允许（kW）</li>
+</ul>
+<p>25) Port4_ksbg_9.csv（二号舵桨控制-另一组）</p>
+<ul>
+<li>csvTime：时间</li>
+<li>P4_23：方位命令（%）</li>
+<li>P4_24：方位反馈（%）</li>
+<li>P4_25：转速命令（RPM）</li>
+<li>P4_26：转速反馈（RPM）</li>
+</ul>
+<p>备注：若某些字段在实际数据中缺失或命名存在差异，请以 <code>devlop_data/assets/init_data</code> 中的样例 CSV 与 <code>字段释义.csv</code> 为准，并在接入前通过 <code>data_validator.py</code> 做最小校验。</p>
+  </body>
+</html>
